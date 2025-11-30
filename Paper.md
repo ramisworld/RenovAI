@@ -1,4 +1,4 @@
-**Title\*\***Fine-Tuning Qwen3-4B for an Australian Renovation & Painting Assistant Using Synthetic Data and G-Eval–Style LLM Judging\*\*
+# Fine-Tuning Qwen3-4B for an Australian Renovation & Painting Assistant Using Synthetic Data and G-Eval–Style LLM Judging
 
 ## Abstract
 
@@ -90,7 +90,15 @@ The global system prompt enforces:
 - **Safety and legality:** Refusal or high-level redirection for illegal or dangerous tasks.
 - **Style and tone:** Australian spelling, friendly but concise, Markdown formatting with bolded steps.
 - **Product recommendations:** Product types plus optional example Australian brands (e.g. Dulux, Taubmans, Wattyl, Cabot’s), always paired with generic names.
-- { "messages": \[ {"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}, ... \]}
+- **Data format:** Each training example is a short conversation:
+
+{
+"messages": [
+{"role": "user", "content": "..."},
+{"role": "assistant", "content": "..."},
+...
+]
+}
 
 #### 3.2.2 Category Configuration
 
@@ -148,16 +156,84 @@ Empirically, reducing identity data to ~11% achieved the desired effect: the mod
 
 Fine-tuning is implemented in qwenTrain.ipynb:
 
-1.  model, tokenizer = FastLanguageModel.from_pretrained( model_name = "unsloth/Qwen3-4B-Instruct-2507", max_seq_length = 2048, load_in_4bit = True, full_finetuning = False,)
-2.  model = FastLanguageModel.get_peft_model( model, r = 32, target_modules = \["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"\], lora_alpha = 32, lora_dropout = 0, bias = "none", use_gradient_checkpointing = "unsloth", random_state = 3407, use_rslora = False, loftq_config = None,)
-3.  tokenizer = get_chat_template( tokenizer, chat_template = "qwen3-instruct",)
+1.  **Load model and tokenizer:**
+
+```python
+model, tokenizer = FastLanguageModel.from_pretrained(
+    model_name      = "unsloth/Qwen3-4B-Instruct-2507",
+    max_seq_length  = 2048,
+    load_in_4bit    = True,
+    full_finetuning = False,
+)
+
+```
+
+2.  **Attach LoRA adapters:**
+
+```python
+model = FastLanguageModel.get_peft_model(
+    model,
+    r = 32,
+    target_modules = ["q_proj", "k_proj", "v_proj", "o_proj",
+                      "gate_proj", "up_proj", "down_proj"],
+    lora_alpha = 32,
+    lora_dropout = 0,
+    bias = "none",
+    use_gradient_checkpointing = "unsloth",
+    random_state = 3407,
+    use_rslora = False,
+    loftq_config = None,
+)
+```
+
+3.  **Apply chat template:**
+
+```python
+tokenizer = get_chat_template(
+    tokenizer,
+    chat_template = "qwen3-instruct",
+)
+```
+
 4.  **Prepare dataset for SFT:**
 
-    - Load JSONL with load_dataset.
-    - Run standardize_data_formats.
-    - Map messages to a text field using tokenizer.apply_chat_template with add_generation_prompt=False.
+- Load JSONL with load_dataset.
+- Run standardize_data_formats.
+- Map messages to a text field using tokenizer.apply_chat_template with add_generation_prompt=False.
 
-5.  trainer = SFTTrainer( model = model, tokenizer = tokenizer, train_dataset = dataset, eval_dataset = None, args = SFTConfig( dataset_text_field = "text", per_device_train_batch_size = 4, gradient_accumulation_steps = 2, num_train_epochs = 6, learning_rate = 2e-4, warmup_ratio = 0.1, logging_steps = 1, optim = "adamw_8bit", weight_decay = 0.01, lr_scheduler_type = "linear", seed = 3407, report_to = "none", ),)from unsloth.chat_templates import train_on_responses_onlytrainer = train_on_responses_only( trainer, instruction_part = "<|im_start|>user", response_part = "<|im_start|>assistant",)
+5.  **Configure SFTTrainer:**
+
+```python
+trainer = SFTTrainer(
+    model = model,
+    tokenizer = tokenizer,
+    train_dataset = dataset,
+    eval_dataset = None,
+    args = SFTConfig(
+        dataset_text_field          = "text",
+        per_device_train_batch_size = 4,
+        gradient_accumulation_steps = 2,
+        num_train_epochs            = 6,
+        learning_rate               = 2e-4,
+        warmup_ratio                = 0.1,
+        logging_steps               = 1,
+        optim                       = "adamw_8bit",
+        weight_decay                = 0.01,
+        lr_scheduler_type           = "linear",
+        seed                        = 3407,
+        report_to                   = "none",
+    ),
+)
+
+from unsloth.chat_templates import train_on_responses_only
+
+trainer = train_on_responses_only(
+    trainer,
+    instruction_part = "<|im_start|>user",
+    response_part    = "<|im_start|>assistant",
+)
+```
+
 6.  **Training run:**
 
     - **Hardware:** single RTX 3090 GPU.
@@ -217,7 +293,26 @@ A rubric JSON is generated once using GPT-5-mini:
 
 The result is a JSON structure:
 
-Plain textANTLR4BashCC#CSSCoffeeScriptCMakeDartDjangoDockerEJSErlangGitGoGraphQLGroovyHTMLJavaJavaScriptJSONJSXKotlinLaTeXLessLuaMakefileMarkdownMATLABMarkupObjective-CPerlPHPPowerShell.propertiesProtocol BuffersPythonRRubySass (Sass)Sass (Scss)SchemeSQLShellSwiftSVGTSXTypeScriptWebAssemblyYAMLXML`  {    "domain": "australian_painting_and_renovation",    "subcategories": {      "painting_standard_tasks": {        "description": "...",        "criteria": [          {            "name": "correctness",            "description": "...",            "score_range": [1, 5],            "evaluation_steps": ["Step 1: ...", "Step 2: ..."]          },          ...        ]      },      ...    }  }  `
+```json
+{
+  "domain": "australian_painting_and_renovation",
+  "subcategories": {
+    "painting_standard_tasks": {
+      "description": "...",
+      "criteria": [
+        {
+          "name": "correctness",
+          "description": "...",
+          "score_range": [1, 5],
+          "evaluation_steps": ["Step 1: ...", "Step 2: ..."]
+        },
+        ...
+      ]
+    },
+    ...
+  }
+}
+```
 
 This rubric is saved as painting_g_eval_rubric.json and reused for all evaluations.
 
@@ -233,7 +328,7 @@ The benchmark harness:
 2.  **Generates answers:**
 
     - For each of the 60 questions, a single-turn prompt is built with apply_chat_template.
-    - Both models produce answers using greedy decoding (do_sample=False, max_new_tokens=256).
+    - Both models generate answers using greedy decoding (do_sample=False, no temperature / top-p / top-k), ensuring deterministic outputs with no token-level sampling variation for fair comparison.”
     - All generation for each model is done in a background thread via asyncio.to_thread, but within a single Python process.
 
 3.  For each question:
@@ -250,7 +345,30 @@ The benchmark harness:
     - System prompt: explains that the model is a G-Eval judge and must follow the rubric’s evaluation steps internally while returning scores only (no chain-of-thought).
     - User message: JSON payload string.
 
-5.  The judge returns a JSON object of the form:{ "subcategory": "", "criteria_scores": { "base": { "correctness": { "score": int, "explanation": "..." }, "helpfulness": { "score": int, "explanation": "..." }, "coherence": { "score": int, "explanation": "..." }, "domain_alignment": { "score": int, "explanation": "..." } }, "finetuned": { "correctness": { "score": int, "explanation": "..." }, "helpfulness": { "score": int, "explanation": "..." }, "coherence": { "score": int, "explanation": "..." }, "domain_alignment": { "score": int, "explanation": "..." } } }}
+5.  **Parses judge output:**
+
+The judge returns a JSON object of the form:
+
+```json
+{
+  "subcategory": "<string>",
+  "criteria_scores": {
+    "base": {
+      "correctness":      { "score": int, "explanation": "..." },
+      "helpfulness":      { "score": int, "explanation": "..." },
+      "coherence":        { "score": int, "explanation": "..." },
+      "domain_alignment": { "score": int, "explanation": "..." }
+    },
+    "finetuned": {
+      "correctness":      { "score": int, "explanation": "..." },
+      "helpfulness":      { "score": int, "explanation": "..." },
+      "coherence":        { "score": int, "explanation": "..." },
+      "domain_alignment": { "score": int, "explanation": "..." }
+    }
+  }
+}
+```
+
 6.  **Aggregation:**
 
     - Scores are summed per subcategory and per criterion for both base and fine-tuned models.
