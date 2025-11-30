@@ -156,6 +156,8 @@ Empirically, reducing identity data to ~11% achieved the desired effect: the mod
 
 Fine-tuning is implemented in qwenTrain.ipynb:
 
+We enabled Unsloth’s train_on_responses_only mode, which masks user turns from the loss and applies optimisation only to assistant tokens. This prevents the model from learning to imitate user messages and concentrates the limited fine-tuning signal on the desired behaviours (RenovAI’s identity, safety refusals, Australian product/system recommendations, and Markdown step formatting).
+
 1.  **Load model and tokenizer:**
 
 ```python
