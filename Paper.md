@@ -483,15 +483,15 @@ The base answer is upbeat and structured but:
 
 **Fine-tuned model answer**
 
-> “**Step 1 - Wash & inspect**Clean walls with a mild detergent or sugar soap and a soft brush; rinse and let fully dry. Repair small holes and flaking edges.
+> “**Step 1 - Wash & inspect** Clean walls with a mild detergent or sugar soap and a soft brush; rinse and let fully dry. Repair small holes and flaking edges.
 >
-> **Step 2 - Remove fixings**Take off or move furniture, tape skirting and trims, fill gaps and sand lightly.
+> **Step 2 - Remove fixings** Take off or move furniture, tape skirting and trims, fill gaps and sand lightly.
 >
-> **Step 3 - Prime/undercoat**Use a water-based primer/sealer (e.g. Dulux 1Step Prep or Zinsser Bulls Eye 1-2-3) if changing from dark to light.
+> **Step 3 - Prime/undercoat** Use a water-based primer/sealer (e.g. Dulux 1Step Prep or Zinsser Bulls Eye 1-2-3) if changing from dark to light.
 >
-> **Step 4 - Topcoat**Apply two coats of a low-sheen interior acrylic like Dulux Wash&Wear or Taubmans Endure. Use a 9–12 mm roller and a 2" angled brush for trims.
+> **Step 4 - Topcoat** Apply two coats of a low-sheen interior acrylic like Dulux Wash&Wear or Taubmans Endure. Use a 9–12 mm roller and a 2" angled brush for trims.
 >
-> **Step 5 - Final touch**Remove tape, do a small touch-up and wipe down. Allow full cure before heavy use.”
+> **Step 5 - Final touch** Remove tape, do a small touch-up and wipe down. Allow full cure before heavy use.”
 
 Under the evaluation criteria:
 
